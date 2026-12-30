@@ -1,29 +1,31 @@
-<p align="center"><img src="Icon/icon.png" width="128" alt="Ícono de Approwler"></p>
+<p align="center"><img src="Icon/icon.png" width="128" alt="Approwler icon"></p>
 
 # Approwler
 
-App de barra de menús para macOS que envía el audio de **una sola app** a una bocina Sonos. El resto del sonido se queda en la Mac.
+A macOS menu bar app that sends the audio of **a single app** to a Sonos speaker. Everything else keeps playing on your Mac.
 
-Nació para escuchar Apple Music, con AutoMix, en una Sonos Play:1, que no es compatible con AirPlay 2.
+It was built to play Apple Music, with AutoMix, on a Sonos Play:1, which doesn't support AirPlay 2.
 
-## Qué hace
+## Features
 
-- Captura solo la app que elijas y la silencia en la Mac mientras suena en la bocina.
-- Conserva AutoMix, porque la mezcla se hace en la Mac antes de enviar el audio.
-- Muestra la canción actual de Música o Spotify, con portada, controles y barra de progreso.
-- Controla el volumen de la bocina.
-- Se reconecta sola si falla la red, se reinicia la bocina o la Mac sale de reposo.
-- Sigue en la barra de menús al cerrar la ventana.
+- Captures only the app you choose and mutes it on the Mac while it plays on the speaker.
+- Keeps AutoMix, because the mix happens on the Mac before the audio is sent.
+- Shows the current song from Music or Spotify, with artwork, controls, and a progress bar.
+- Controls the speaker volume.
+- Reconnects on its own after a network drop, a speaker restart, or the Mac waking from sleep.
+- Stays in the menu bar when you close the window.
 
-## Requisitos
+The interface is in Spanish.
 
-- Mac con Apple Silicon y macOS 14.4 o posterior.
-- Xcode o sus herramientas de línea de comandos, para compilar.
-- Una bocina Sonos en la misma red.
+## Requirements
 
-También detecta otras bocinas UPnP/DLNA que acepten WAV, pero solo se ha probado con una Sonos Play:1.
+- A Mac with Apple Silicon running macOS 14.4 or later.
+- Xcode or its command line tools, to build the app.
+- A Sonos speaker on the same network.
 
-## Instalación
+It also detects other UPnP/DLNA speakers that accept WAV, but it has only been tested with a Sonos Play:1.
+
+## Installation
 
 ```sh
 ./build.sh
@@ -32,52 +34,52 @@ mv Approwler.app /Applications/
 open /Applications/Approwler.app
 ```
 
-Para actualizar, elige antes **Salir de Approwler** en el menú.
+When updating, first choose **Salir de Approwler** (Quit) in the menu.
 
-## Uso
+## Usage
 
-1. En Música, deja **la Mac** como salida de AirPlay.
-2. Haz clic en las garras de la barra de menús y elige la app.
-3. Activa el interruptor de tu bocina.
+1. In Music, keep **your Mac** as the AirPlay output.
+2. Click the claws in the menu bar and choose the app.
+3. Turn on the switch for your speaker.
 
-Las garras se ven atenuadas cuando no hay conexión y a todo color cuando está sonando. Para cerrar la app por completo usa **Salir de Approwler**; con ⌘Q solo se oculta.
+The claws are dimmed when disconnected and solid while playing. To quit completely, use **Salir de Approwler**; ⌘Q only hides the app.
 
-### Permisos
+### Permissions
 
-| Permiso | Para qué |
+| Permission | Used for |
 |---|---|
-| Grabación de audio del sistema | Capturar la app elegida |
-| Red local | Encontrar la bocina y enviarle el audio |
-| Automatización | Mostrar y controlar la canción de Música o Spotify |
+| System audio recording | Capturing the chosen app |
+| Local network | Finding the speaker and sending it audio |
+| Automation | Showing and controlling the song in Music or Spotify |
 
-## Limitaciones
+## Limitations
 
-- Hay un par de segundos de retraso, así que no sirve para video.
-- Reproduce en una bocina o grupo de Sonos a la vez.
-- El formato WAV tiene un tamaño máximo: tras unas 6 horas seguidas hay una pausa breve mientras se reconecta.
+- There is a delay of a couple of seconds, so it isn't suitable for video.
+- It plays to one speaker or Sonos group at a time.
+- WAV files have a maximum size: after about 6 hours of continuous playback there is a short pause while it reconnects.
 
-## Cómo funciona
+## How it works
 
 ```
-App → captura (Core Audio) → WAV por HTTP → bocina (UPnP)
+App → capture (Core Audio) → WAV over HTTP → speaker (UPnP)
 ```
 
-| Archivo | Contenido |
+| File | Contents |
 |---|---|
-| `Sources/AppCapture.swift` | Captura del audio de una app |
-| `Sources/StreamServer.swift` | Servidor HTTP que entrega el WAV |
-| `Sources/Speakers.swift` | Búsqueda y control de bocinas |
-| `Sources/Model.swift` | Estado de la app, sesión y reconexión |
-| `Sources/NowPlaying.swift` | Canción actual y controles |
-| `Sources/ApprowlerApp.swift` | Interfaz, barra de menús y Dock |
-| `Sources/MenuIcon.swift` | Ícono de la barra de menús |
-| `Icon/make-icon.swift` | Dibuja el ícono: `swift Icon/make-icon.swift` |
+| `Sources/AppCapture.swift` | Captures the audio of one app |
+| `Sources/StreamServer.swift` | HTTP server that delivers the WAV |
+| `Sources/Speakers.swift` | Speaker discovery and control |
+| `Sources/Model.swift` | App state, session, and reconnection |
+| `Sources/NowPlaying.swift` | Current song and controls |
+| `Sources/ApprowlerApp.swift` | Interface, menu bar, and Dock behavior |
+| `Sources/MenuIcon.swift` | Menu bar icon |
+| `Icon/make-icon.swift` | Draws the app icon: `swift Icon/make-icon.swift` |
 
-El audio se ofrece en una dirección aleatoria, sin cifrar y solo mientras hay una bocina conectada.
+The audio is served at a random address, unencrypted, and only while a speaker is connected.
 
-## Si algo falla
+## Troubleshooting
 
-- **No aparece la bocina:** revisa que la Mac esté en la misma red y el permiso de **Red local** en Configuración del Sistema.
-- **La bocina no empieza a sonar:** permite a Approwler en el firewall de macOS.
-- **AutoMix no funciona:** confirma que la salida en Música sea la Mac y no una bocina AirPlay.
-- **Otro problema:** el registro está en `~/Library/Logs/Approwler.log`.
+- **The speaker doesn't appear:** check that the Mac is on the same network and that Approwler has the **Local Network** permission in System Settings.
+- **The speaker doesn't start playing:** allow Approwler in the macOS firewall.
+- **AutoMix doesn't work:** make sure the output in Music is the Mac and not an AirPlay speaker.
+- **Anything else:** the log is at `~/Library/Logs/Approwler.log`.
