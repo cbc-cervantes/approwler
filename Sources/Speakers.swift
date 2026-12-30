@@ -3,7 +3,7 @@ import Foundation
 struct Speaker: Identifiable, Hashable {
     let id: String
     let name: String
-    let detail: String
+    let detail: Localized
     let avTransport: URL
     let rendering: URL
     let isSonos: Bool
@@ -48,7 +48,8 @@ enum UPnP {
         guard (response as? HTTPURLResponse)?.statusCode == 200 else {
             let code = text(document, "errorCode") ?? "?"
             Log.write("\(action) falló: UPnP \(code)")
-            throw ApprowlerError("La bocina rechazó \(action) (error \(code))")
+            throw ApprowlerError("La bocina rechazó \(action) (error \(code))",
+                                 "The speaker rejected \(action) (error \(code))")
         }
         var result: [String: String] = [:]
         for node in (try? document?.nodes(forXPath: "//*[local-name()='\(action)Response']/*")) ?? [] {
@@ -125,7 +126,7 @@ extension Speaker {
         } == 0 && withUnsafeMutablePointer(to: &local) {
             $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { getsockname(fd, $0, &size) }
         } == 0
-        guard ok else { throw ApprowlerError("No hay conexión de red con la bocina") }
+        guard ok else { throw ApprowlerError("No hay conexión de red con la bocina", "No network connection to the speaker") }
         return String(cString: inet_ntoa(local.sin_addr))
     }
 }
@@ -158,8 +159,9 @@ enum Discovery {
         }
         guard let av = control("AVTransport"), let rc = control("RenderingControl") else { return nil }
         return Speaker(id: UPnP.text(doc, "UDN") ?? location.absoluteString,
-                       name: UPnP.text(doc, "friendlyName") ?? location.host() ?? "Bocina",
-                       detail: UPnP.text(doc, "modelName") ?? "UPnP", avTransport: av, rendering: rc, isSonos: false)
+                       name: UPnP.text(doc, "friendlyName") ?? location.host() ?? "UPnP",
+                       detail: Localized(same: UPnP.text(doc, "modelName") ?? "UPnP"),
+                       avTransport: av, rendering: rc, isSonos: false)
     }
 
     /// En Sonos se reproduce por grupo, siempre a través de su coordinador.
@@ -183,7 +185,8 @@ enum Discovery {
             let model = (try? await UPnP.fetch(location)).flatMap { try? XMLDocument(data: $0) }
                 .flatMap { UPnP.text($0, "modelName") }
             speakers.append(Speaker(id: id, name: names.joined(separator: " + "),
-                                    detail: names.count > 1 ? "Grupo Sonos" : model ?? "Sonos",
+                                    detail: names.count > 1 ? Localized("Grupo Sonos", "Sonos group")
+                                        : Localized(same: model ?? "Sonos"),
                                     avTransport: av, rendering: rc, isSonos: true))
         }
         return speakers

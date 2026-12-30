@@ -18,7 +18,13 @@ final class Model: ObservableObject {
     @Published var volumes: [String: Double] = [:]
     @Published var status: Status = .idle
     @Published var searching = false
-    @Published var error: String?
+    @Published var error: Localized?
+    @Published var language = Language.current {
+        didSet {
+            Language.current = language
+            UserDefaults.standard.set(language.rawValue, forKey: "language")
+        }
+    }
     @Published var level: Float = 0
     @Published var sourceID: String {
         didSet {
@@ -93,7 +99,7 @@ final class Model: ObservableObject {
                 try await speaker.setVolume(Int(value))
             } catch {
                 // Mover el control cancela el ajuste anterior; eso no es una falla.
-                if !Task.isCancelled { self.error = error.localizedDescription }
+                if !Task.isCancelled { self.error = Localized(error) }
             }
         }
     }
@@ -108,7 +114,7 @@ final class Model: ObservableObject {
         disconnect(stopSpeaker: activeSpeaker?.id != speaker.id)
         error = nil
         guard let app = apps.first(where: { $0.id == sourceID }) else {
-            error = "Abre primero la app que quieres escuchar."
+            error = Localized("Abre primero la app que quieres escuchar.", "First open the app you want to listen to.")
             return
         }
         activeSpeaker = speaker
@@ -131,16 +137,16 @@ final class Model: ObservableObject {
         level = 0
     }
 
-    private struct Taken: LocalizedError {
-        var errorDescription: String? { "La bocina se detuvo o empezó a reproducir otra cosa." }
+    private struct Taken: DescribedError {
+        let text = Localized("La bocina se detuvo o empezó a reproducir otra cosa.",
+                             "The speaker stopped or started playing something else.")
     }
 
     /// Corte que se puede recuperar solo: falla de red, reposo de la Mac o fin del stream.
-    private struct Dropped: LocalizedError {
-        let reason: String
+    private struct Dropped: DescribedError {
+        let text: Localized
         var needsCapture = false
         var slept = false
-        var errorDescription: String? { reason }
     }
 
     /// Mantiene la sesión: transmite y, si se corta por una falla, vuelve a conectar.
@@ -186,7 +192,8 @@ final class Model: ObservableObject {
                     let start = outage ?? Date()
                     outage = start
                     guard Date().timeIntervalSince(start) < 300 else {
-                        throw ApprowlerError("No pude reconectar con la bocina después de 5 minutos.")
+                        throw ApprowlerError("No pude reconectar con la bocina después de 5 minutos.",
+                                             "Couldn't reconnect to the speaker after 5 minutes.")
                     }
                     attempt += 1
                     try await Task.sleep(for: .seconds(min(attempt * 2, 10)))
@@ -207,7 +214,7 @@ final class Model: ObservableObject {
             // Si se canceló, `disconnect` ya liberó todo y quizá hay otra sesión en marcha.
             guard !Task.isCancelled else { return }
             Log.write("Sesión terminada: \(error.localizedDescription)")
-            self.error = error.localizedDescription
+            self.error = Localized(error)
             release()
             if !(error is Taken) { try? await speaker.stop() }
         }
@@ -243,11 +250,12 @@ final class Model: ObservableObject {
             try await Task.sleep(for: .seconds(playing ? 2 : 0.5))
             // Un hueco tan largo entre revisiones significa que la Mac estuvo en reposo.
             guard Date().timeIntervalSince(lastTick) < 25 else {
-                throw Dropped(reason: "La Mac estuvo en reposo.", needsCapture: true, slept: true)
+                throw Dropped(text: Localized("La Mac estuvo en reposo.", "The Mac was asleep."),
+                              needsCapture: true, slept: true)
             }
             lastTick = Date()
             do { try capture.refreshIfNeeded() } catch {
-                throw Dropped(reason: error.localizedDescription, needsCapture: true)
+                throw Dropped(text: Localized(error), needsCapture: true)
             }
             do {
                 let state = try await speaker.transportState()
@@ -256,7 +264,7 @@ final class Model: ObservableObject {
                 failures = 0
                 if uri != url, playing || state == "PLAYING" {
                     // Una bocina que se reinició queda detenida y sin nada cargado.
-                    if uri.isEmpty, state != "PLAYING" { throw Dropped(reason: "La bocina se reinició.") }
+                    if uri.isEmpty, state != "PLAYING" { throw Dropped(text: Localized("La bocina se reinició.", "The speaker restarted.")) }
                     throw Taken()
                 }
                 if state == "PLAYING" {
@@ -269,17 +277,20 @@ final class Model: ObservableObject {
                 } else if playing, state != "TRANSITIONING" {
                     let ended = Date().timeIntervalSince(started) > server.maximumDuration - 60
                     if ended || server.stalledRecently() || Date().timeIntervalSince(lastFailure) < 60 {
-                        throw Dropped(reason: ended ? "El stream llegó a su límite." : "Falló la red.")
+                        throw Dropped(text: ended ? Localized("El stream llegó a su límite.", "The stream reached its limit.")
+                            : Localized("Falló la red.", "The network failed."))
                     }
                     throw Taken()
                 } else if !playing, Date().timeIntervalSince(started) > 15 {
-                    throw ApprowlerError("La bocina no empezó a reproducir. Revisa que el firewall permita a Approwler.")
+                    throw ApprowlerError("La bocina no empezó a reproducir. Revisa que el firewall permita a Approwler.",
+                                         "The speaker didn't start playing. Check that the firewall allows Approwler.")
                 }
             } catch let error as URLError {
                 try Task.checkCancellation()
                 failures += 1
                 lastFailure = Date()
-                if failures >= 3 { throw Dropped(reason: "La bocina no responde (\(error.code.rawValue)).") }
+                if failures >= 3 { throw Dropped(text: Localized("La bocina no responde (\(error.code.rawValue)).",
+                                                                      "The speaker isn't responding (\(error.code.rawValue)).")) }
             }
         }
     }

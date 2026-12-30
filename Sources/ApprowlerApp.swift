@@ -1,91 +1,60 @@
 import SwiftUI
 
-/// La app vive en la barra de menús: cerrar la ventana o quitarla del Dock no detiene la música.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     static var model: Model?
-    static var openMainWindow: (() -> Void)?
-    private static var quitting = false
-
-    static func showWindow() {
-        NSApp.setActivationPolicy(.regular)
-        openMainWindow?()
-        NSApp.activate(ignoringOtherApps: true)
-    }
-
-    static func quit() {
-        quitting = true
-        NSApp.terminate(nil)
-    }
-
-    private static func isMain(_ window: NSWindow) -> Bool {
-        window.styleMask.contains(.titled) && window.canBecomeMain
-    }
-
-    func applicationDidFinishLaunching(_ notification: Notification) {
-        NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: nil, queue: .main) { note in
-            MainActor.assumeIsolated {
-                guard let window = note.object as? NSWindow, Self.isMain(window) else { return }
-                NSApp.setActivationPolicy(.accessory)
-            }
-        }
-    }
-
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
-
-    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        Self.showWindow()
-        return false
-    }
-
-    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        // macOS indica un motivo cuando se apaga, se reinicia o se cierra la sesión: ahí sí hay que salir.
-        let reason = NSAppleEventManager.shared().currentAppleEvent?.attributeDescriptor(forKeyword: kAEQuitReason)
-        if Self.quitting || reason != nil { return .terminateNow }
-        sender.windows.filter(Self.isMain).forEach { $0.close() }
-        sender.setActivationPolicy(.accessory)
-        return .terminateCancel
-    }
-
     func applicationWillTerminate(_ notification: Notification) { Self.model?.shutDown() }
 }
 
+/// La app vive solo en la barra de menús (`LSUIElement`), sin ventana ni ícono en el Dock.
 @main
 struct ApprowlerApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
-    @Environment(\.openWindow) private var openWindow
-    @StateObject private var model = Model()
+    @StateObject private var model: Model
+
+    init() {
+        let model = Model()
+        AppDelegate.model = model
+        _model = StateObject(wrappedValue: model)
+    }
 
     private var isPlaying: Bool { if case .playing = model.status { true } else { false } }
 
     var body: some Scene {
-        Window("Approwler", id: "main") {
-            ContentView().environmentObject(model).onAppear {
-                AppDelegate.model = model
-                AppDelegate.openMainWindow = { openWindow(id: "main") }
-            }
-        }
-        .windowResizability(.contentSize)
-
         MenuBarExtra {
-            VStack(spacing: 0) {
-                ContentView()
-                Divider()
-                HStack {
-                    Button("Abrir ventana") { AppDelegate.showWindow() }
-                    Spacer()
-                    Button("Salir de Approwler") { AppDelegate.quit() }
-                }
-                .buttonStyle(.borderless)
-                .padding(.horizontal, 20)
-                .padding(.vertical, 12)
-            }
-            .environmentObject(model)
+            MenuView().environmentObject(model)
         } label: {
             Image(nsImage: isPlaying ? MenuIcon.playing : MenuIcon.idle)
-                .accessibilityLabel(isPlaying ? "Approwler, reproduciendo" : "Approwler")
+                .accessibilityLabel(isPlaying ? t("Approwler, reproduciendo", "Approwler, playing") : "Approwler")
         }
         .menuBarExtraStyle(.window)
+    }
+}
+
+struct MenuView: View {
+    @EnvironmentObject private var model: Model
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ContentView()
+            Divider()
+            HStack {
+                Picker(t("Idioma", "Language"), selection: $model.language) {
+                    ForEach(Language.allCases, id: \.self) { Text($0.rawValue.uppercased()).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .controlSize(.small)
+                .fixedSize()
+                Spacer()
+                Button(t("Salir de Approwler", "Quit Approwler")) { NSApp.terminate(nil) }
+                    .buttonStyle(.borderless)
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
+        }
+        // Al cambiar de idioma se vuelven a crear las vistas, con todos los textos nuevos.
+        .id(model.language)
     }
 }
 
@@ -102,27 +71,28 @@ struct ContentView: View {
             Divider()
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Text("Bocinas").font(.headline)
+                    Text(t("Bocinas", "Speakers")).font(.headline)
                     Spacer()
                     if model.searching {
                         ProgressView().controlSize(.small)
                     } else {
                         Button { Task { await model.search() } } label: { Image(systemName: "arrow.clockwise") }
                             .buttonStyle(.borderless)
-                            .help("Buscar bocinas otra vez")
-                            .accessibilityLabel("Buscar bocinas otra vez")
+                            .help(t("Buscar bocinas otra vez", "Search for speakers again"))
+                            .accessibilityLabel(t("Buscar bocinas otra vez", "Search for speakers again"))
                     }
                 }
                 if model.speakers.isEmpty {
-                    Text(model.searching ? "Buscando en tu red…"
-                         : "No encontré bocinas. Revisa que la Mac esté en el mismo WiFi y que Approwler tenga permiso de Red local en Configuración del Sistema.")
+                    Text(model.searching ? t("Buscando en tu red…", "Searching your network…")
+                         : t("No encontré bocinas. Revisa que la Mac esté en el mismo WiFi y que Approwler tenga permiso de Red local en Configuración del Sistema.",
+                             "No speakers found. Check that this Mac is on the same WiFi and that Approwler has the Local Network permission in System Settings."))
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 ForEach(model.speakers) { SpeakerRow(speaker: $0) }
             }
             if let error = model.error {
-                Label(error, systemImage: "exclamationmark.triangle.fill")
+                Label(error.current, systemImage: "exclamationmark.triangle.fill")
                     .foregroundStyle(.orange)
                     .font(.callout)
                     .fixedSize(horizontal: false, vertical: true)
@@ -152,7 +122,7 @@ struct SourcePicker: View {
                     Image(nsImage: sized(selected.icon, 20))
                     Text(selected.name)
                 } else {
-                    Text("Elige una app abierta")
+                    Text(t("Elige una app abierta", "Choose an open app"))
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.down").font(.caption.bold()).foregroundStyle(.secondary)
@@ -166,7 +136,7 @@ struct SourcePicker: View {
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .background { LevelFill(level: model.level) }
-        .accessibilityLabel("App que se va a escuchar")
+        .accessibilityLabel(t("App que se va a escuchar", "App to listen to"))
     }
 
     private func sized(_ icon: NSImage, _ side: CGFloat) -> NSImage {
@@ -208,6 +178,11 @@ struct SpeakerRow: View {
     private var isPlaying: Bool { model.status == .playing(speaker.id) }
     private var isReconnecting: Bool { model.status == .reconnecting(speaker.id) }
     private var isConnecting: Bool { model.status == .connecting(speaker.id) || isReconnecting }
+    private var subtitle: String {
+        if isPlaying { return t("Reproduciendo", "Playing") }
+        if isReconnecting { return t("Reconectando…", "Reconnecting…") }
+        return isConnecting ? t("Conectando…", "Connecting…") : speaker.detail.current
+    }
 
     var body: some View {
         VStack(spacing: 8) {
@@ -217,19 +192,19 @@ struct SpeakerRow: View {
                     .foregroundStyle(isPlaying ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
                 VStack(alignment: .leading, spacing: 1) {
                     Text(speaker.name)
-                    Text(isPlaying ? "Reproduciendo" : isReconnecting ? "Reconectando…" : isConnecting ? "Conectando…" : speaker.detail)
+                    Text(subtitle)
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
                 if isConnecting { ProgressView().controlSize(.small) }
-                Toggle("Enviar a \(speaker.name)", isOn: Binding(
+                Toggle(t("Enviar a \(speaker.name)", "Send to \(speaker.name)"), isOn: Binding(
                     get: { isPlaying || isConnecting }, set: { _ in model.toggle(speaker) }))
                     .toggleStyle(.switch)
                     .labelsHidden()
             }
             if let volume = model.volumes[speaker.id] {
                 Slider(value: Binding(get: { volume }, set: { model.setVolume($0, for: speaker) }), in: 0...100) {
-                    Text("Volumen")
+                    Text(t("Volumen", "Volume"))
                 } minimumValueLabel: { Image(systemName: "speaker.fill") } maximumValueLabel: {
                     Image(systemName: "speaker.wave.3.fill")
                 }

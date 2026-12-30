@@ -188,7 +188,8 @@ struct NowPlayingView: View {
                 }
             }
         } else if player.needsPermission {
-            Text("Para ver la canción, permite a Approwler controlar esta app en Configuración del Sistema > Privacidad y seguridad > Automatización.")
+            Text(t("Para ver la canción, permite a Approwler controlar esta app en Configuración del Sistema > Privacidad y seguridad > Automatización.",
+                   "To see the song, allow Approwler to control this app in System Settings > Privacy & Security > Automation."))
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -215,10 +216,10 @@ struct NowPlayingView: View {
             .lineLimit(1)
             Spacer(minLength: 0)
             HStack(spacing: 12) {
-                button("backward.fill", "Anterior", .previous)
-                button(track.isPlaying ? "pause.fill" : "play.fill", track.isPlaying ? "Pausar" : "Reproducir",
+                button("backward.fill", t("Anterior", "Previous"), .previous)
+                button(track.isPlaying ? "pause.fill" : "play.fill", track.isPlaying ? t("Pausar", "Pause") : t("Reproducir", "Play"),
                        .playPause).font(.title2).frame(width: 22)
-                button("forward.fill", "Siguiente", .next)
+                button("forward.fill", t("Siguiente", "Next"), .next)
             }
         }
     }
@@ -249,8 +250,8 @@ private struct SongProgress: View {
             .monospacedDigit()
             .foregroundStyle(.secondary)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Progreso de la canción")
-            .accessibilityValue("\(time(elapsed)) de \(time(duration))")
+            .accessibilityLabel(t("Progreso de la canción", "Song progress"))
+            .accessibilityValue("\(time(elapsed)) \(t("de", "of")) \(time(duration))")
             .accessibilityAdjustableAction { direction in
                 let step = direction == .increment ? 10.0 : -10.0
                 player.seek(to: min(max(elapsed + step, 0), duration))

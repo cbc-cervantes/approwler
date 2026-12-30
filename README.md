@@ -13,19 +13,28 @@ It was built to play Apple Music, with AutoMix, on a Sonos Play:1, which doesn't
 - Shows the current song from Music or Spotify, with artwork, controls, and a progress bar.
 - Controls the speaker volume.
 - Reconnects on its own after a network drop, a speaker restart, or the Mac waking from sleep.
-- Stays in the menu bar when you close the window.
-
-The interface is in Spanish.
+- Lives only in the menu bar, with no window or Dock icon.
+- Available in English and Spanish.
 
 ## Requirements
 
 - A Mac with Apple Silicon running macOS 14.4 or later.
-- Xcode or its command line tools, to build the app.
 - A Sonos speaker on the same network.
 
 It also detects other UPnP/DLNA speakers that accept WAV, but it has only been tested with a Sonos Play:1.
 
 ## Installation
+
+### Download
+
+1. Get the latest version from the [Releases page](https://github.com/cbc-cervantes/approwler/releases/latest) and unzip it.
+2. Move `Approwler.app` to your Applications folder and open it.
+3. macOS will block it the first time, because the app is not notarized by Apple. Go to **System Settings > Privacy & Security** and choose **Open Anyway**.
+4. Accept the [permissions](#permissions) and look for the claws in the menu bar.
+
+### Build from source
+
+This requires Xcode or its command line tools.
 
 ```sh
 ./build.sh
@@ -34,7 +43,7 @@ mv Approwler.app /Applications/
 open /Applications/Approwler.app
 ```
 
-When updating, first choose **Salir de Approwler** (Quit) in the menu.
+When updating, first choose **Quit Approwler** in the menu.
 
 ## Usage
 
@@ -42,7 +51,9 @@ When updating, first choose **Salir de Approwler** (Quit) in the menu.
 2. Click the claws in the menu bar and choose the app.
 3. Turn on the switch for your speaker.
 
-The claws are dimmed when disconnected and solid while playing. To quit completely, use **Salir de Approwler**; ⌘Q only hides the app.
+The claws are dimmed when disconnected and solid while playing. To stop the app, choose **Quit Approwler**.
+
+The interface starts in your Mac's language. Use the **ES / EN** switch in the bottom corner of the menu to change it.
 
 ### Permissions
 
@@ -71,8 +82,9 @@ App → capture (Core Audio) → WAV over HTTP → speaker (UPnP)
 | `Sources/Speakers.swift` | Speaker discovery and control |
 | `Sources/Model.swift` | App state, session, and reconnection |
 | `Sources/NowPlaying.swift` | Current song and controls |
-| `Sources/ApprowlerApp.swift` | Interface, menu bar, and Dock behavior |
+| `Sources/ApprowlerApp.swift` | Menu bar interface |
 | `Sources/MenuIcon.swift` | Menu bar icon |
+| `Sources/Localized.swift` | Spanish and English text |
 | `Icon/make-icon.swift` | Draws the app icon: `swift Icon/make-icon.swift` |
 
 The audio is served at a random address, unencrypted, and only while a speaker is connected.

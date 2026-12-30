@@ -8,11 +8,13 @@
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>1.0</string>
 <key>CFBundleVersion</key><string>1</string>
-<key>CFBundleDevelopmentRegion</key><string>es</string>
+<key>CFBundleDevelopmentRegion</key><string>en</string>
+<key>CFBundleLocalizations</key><array><string>en</string><string>es</string></array>
+<key>LSUIElement</key><true/>
 <key>LSMinimumSystemVersion</key><string>14.4</string>
 <key>NSHighResolutionCapable</key><true/>
-<key>NSAudioCaptureUsageDescription</key><string>Approwler captura el audio de la app que elijas para enviarlo a tu bocina.</string>
-<key>NSLocalNetworkUsageDescription</key><string>Approwler busca bocinas en tu red y les envía el audio.</string>
-<key>NSAppleEventsUsageDescription</key><string>Approwler muestra la canción actual y te deja pausarla o cambiarla.</string>
+<key>NSAudioCaptureUsageDescription</key><string>Approwler captures the audio of the app you choose to send it to your speaker.</string>
+<key>NSLocalNetworkUsageDescription</key><string>Approwler finds speakers on your network and sends them audio.</string>
+<key>NSAppleEventsUsageDescription</key><string>Approwler shows the current song and lets you pause or change it.</string>
 <key>NSAppTransportSecurity</key><dict><key>NSAllowsArbitraryLoads</key><true/></dict>
 </dict></plist>

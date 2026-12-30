@@ -1,0 +1,3 @@
+"NSAudioCaptureUsageDescription" = "Approwler captura el audio de la app que elijas para enviarlo a tu bocina.";
+"NSLocalNetworkUsageDescription" = "Approwler busca bocinas en tu red y les envía el audio.";
+"NSAppleEventsUsageDescription" = "Approwler muestra la canción actual y te deja pausarla o cambiarla.";

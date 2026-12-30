@@ -14,9 +14,3 @@ enum Log {
         queue.async { handle?.write(Data(line.utf8)) }
     }
 }
-
-struct ApprowlerError: LocalizedError {
-    let message: String
-    init(_ message: String) { self.message = message }
-    var errorDescription: String? { message }
-}

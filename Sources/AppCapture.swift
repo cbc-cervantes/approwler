@@ -9,8 +9,8 @@ private func address(_ selector: AudioObjectPropertySelector) -> AudioObjectProp
                                mElement: kAudioObjectPropertyElementMain)
 }
 
-private func check(_ status: OSStatus, _ what: String) throws {
-    guard status == noErr else { throw ApprowlerError("\(what) (error \(status))") }
+private func check(_ status: OSStatus, _ es: String, _ en: String) throws {
+    guard status == noErr else { throw ApprowlerError("\(es) (error \(status))", "\(en) (error \(status))") }
 }
 
 private func readValue<T>(_ object: AudioObjectID, _ selector: AudioObjectPropertySelector, _ initial: T) -> T? {
@@ -114,7 +114,8 @@ final class AppCapture {
         processes = AudioProcesses.belonging(to: bundleID)
         outputDevice = Self.defaultOutput()
         guard !processes.isEmpty else {
-            throw ApprowlerError("La app todavía no abre el audio. Reproduce algo en ella y vuelve a intentar.")
+            throw ApprowlerError("La app todavía no abre el audio. Reproduce algo en ella y vuelve a intentar.",
+                                 "The app hasn't opened its audio yet. Play something in it and try again.")
         }
 
         let description = CATapDescription(stereoMixdownOfProcesses: processes)
@@ -122,14 +123,14 @@ final class AppCapture {
         description.name = "Approwler"
         description.isPrivate = true
         description.muteBehavior = .mutedWhenTapped
-        try check(AudioHardwareCreateProcessTap(description, &tapID), "No se pudo capturar la app")
+        try check(AudioHardwareCreateProcessTap(description, &tapID), "No se pudo capturar la app", "Couldn't capture the app")
 
         guard var format = readValue(tapID, kAudioTapPropertyFormat, AudioStreamBasicDescription()),
               let input = AVAudioFormat(streamDescription: &format) else {
-            throw ApprowlerError("No se pudo leer el formato del audio")
+            throw ApprowlerError("No se pudo leer el formato del audio", "Couldn't read the audio format")
         }
         guard let outputUID = readString(outputDevice, kAudioDevicePropertyDeviceUID) else {
-            throw ApprowlerError("La Mac no tiene una salida de sonido activa")
+            throw ApprowlerError("La Mac no tiene una salida de sonido activa", "This Mac has no active sound output")
         }
 
         let aggregate: [String: Any] = [
@@ -146,22 +147,22 @@ final class AppCapture {
             ]],
         ]
         try check(AudioHardwareCreateAggregateDevice(aggregate as CFDictionary, &deviceID),
-                  "No se pudo preparar la captura")
+                  "No se pudo preparar la captura", "Couldn't prepare the capture")
 
         // La frecuencia queda fija durante la sesión, porque va en el encabezado del stream.
         if sampleRate == 0 { sampleRate = [44100, 48000].contains(input.sampleRate) ? input.sampleRate : 48000 }
         guard let output = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: sampleRate,
                                          channels: 2, interleaved: true),
               let converter = AVAudioConverter(from: input, to: output) else {
-            throw ApprowlerError("Formato de audio no compatible")
+            throw ApprowlerError("Formato de audio no compatible", "Unsupported audio format")
         }
         Log.write("Captura: \(processes.count) procesos, \(input.sampleRate) Hz -> \(sampleRate) Hz")
 
         let deliver = onAudio
         try check(AudioDeviceCreateIOProcIDWithBlock(&procID, deviceID, queue) { _, inputData, _, _, _ in
             Self.convert(inputData, input: input, output: output, converter: converter, deliver: deliver)
-        }, "No se pudo leer el audio")
-        try check(AudioDeviceStart(deviceID, procID), "No se pudo iniciar la captura")
+        }, "No se pudo leer el audio", "Couldn't read the audio")
+        try check(AudioDeviceStart(deviceID, procID), "No se pudo iniciar la captura", "Couldn't start the capture")
     }
 
     private static func convert(_ list: UnsafePointer<AudioBufferList>, input: AVAudioFormat, output: AVAudioFormat,

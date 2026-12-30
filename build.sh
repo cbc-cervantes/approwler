@@ -6,6 +6,7 @@ app=.build/Approwler.app
 rm -rf .build
 mkdir -p $app/Contents/MacOS $app/Contents/Resources
 cp Icon/AppIcon.icns $app/Contents/Resources/
+cp -R Resources/es.lproj $app/Contents/Resources/
 swiftc -O -swift-version 5 -parse-as-library -target arm64-apple-macos14.4 Sources/*.swift -o $app/Contents/MacOS/Approwler
 cp Info.plist $app/Contents/Info.plist
 # Una firma estable evita que macOS vuelva a pedir permisos tras cada compilación.
