@@ -6,6 +6,8 @@ A macOS menu bar app that sends the audio of **a single app** to a Sonos speaker
 
 It was built to play Apple Music, with AutoMix, on a Sonos Play:1, which doesn't support AirPlay 2.
 
+<p align="center"><img src="docs/screenshot.png" width="700" alt="Approwler open from the menu bar, playing a song on a Sonos speaker"></p>
+
 ## Features
 
 - Captures only the app you choose and mutes it on the Mac while it plays on the speaker.
