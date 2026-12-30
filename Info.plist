@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>local.puente</string>
+<key>CFBundleName</key><string>Approwler</string>
+<key>CFBundleExecutable</key><string>Approwler</string>
+<key>CFBundleIconFile</key><string>AppIcon</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>1.0</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleDevelopmentRegion</key><string>es</string>
+<key>LSMinimumSystemVersion</key><string>14.4</string>
+<key>NSHighResolutionCapable</key><true/>
+<key>NSAudioCaptureUsageDescription</key><string>Approwler captura el audio de la app que elijas para enviarlo a tu bocina.</string>
+<key>NSLocalNetworkUsageDescription</key><string>Approwler busca bocinas en tu red y les envía el audio.</string>
+<key>NSAppleEventsUsageDescription</key><string>Approwler muestra la canción actual y te deja pausarla o cambiarla.</string>
+<key>NSAppTransportSecurity</key><dict><key>NSAllowsArbitraryLoads</key><true/></dict>
+</dict></plist>
